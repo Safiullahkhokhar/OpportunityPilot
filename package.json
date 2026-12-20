@@ -1,0 +1,34 @@
+{
+  "name": "opportunity-pilot",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "description": "Autonomous Job Discovery & Intelligence System. Discover opportunities while you sleep. Wake up ready to apply.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "test:watch": "vitest",
+    "dashboard": "tsx src/dashboard/preview.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@future-agi/omega-core": "^1.5.0",
+    "@future-agi/omega-memory": "^1.5.0",
+    "@future-agi/omega-sdk": "^1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

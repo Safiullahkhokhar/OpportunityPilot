@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpportunityPilot | AI Job Intelligence</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: #131b2e;
+      --panel2: #182238;
+      --border: #26334d;
+      --text: #edf2ff;
+      --muted: #94a3b8;
+      --blue: #60a5fa;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #fb7185;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, sans-serif;
+    }
+
+    button,
+    select,
+    input {
+      font: inherit;
+    }
+
+    .container {
+      max-width: 1500px;
+      margin: auto;
+      padding: 28px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 30px;
+    }
+
+    .brand {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+
+    .brand span {
+      color: var(--blue);
+    }
+
+    .subtitle,
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .status {
+      color: var(--green);
+      font-size: 13px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      min-width: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    select,
+    input {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 11px 13px;
+      outline: none;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .kpi-value {
+      font-size: 30px;
+      font-weight: 800;
+      margin-top: 12px;
+    }
+
+    .kpi-note {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 5px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0 0 16px;
+    }
+
+    .job-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .job {
+      padding: 16px;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+    }
+
+    .job-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .job h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+
+    .score {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--green);
+      white-space: nowrap;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 12px 0;
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: 20px;
+      background: #24334d;
+      color: #cbd5e1;
+    }
+
+    .tag.urgent {
+      color: var(--red);
+    }
+
+    .tag.high {
+      color: var(--green);
+    }
+
+    .tag.watch {
+      color: var(--amber);
+    }
+
+    .job a {
+      color: var(--blue);
+      font-size: 13px;
+      text-decoration: none;
+    }
+
+    .job a:hover {
+      text-decoration: underline;
+    }
+
+    .job-description {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+      margin: 10px 0;
+    }
+
+    .agent,
+    .source,
+    .scan {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .agent:last-child,
+    .source:last-child,
+    .scan:last-child {
+      border-bottom: 0;
+    }
+
+    .pill {
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 20px;
+      background: #26334d;
+    }
+
+    .healthy {
+      color: var(--green);
+    }
+
+    .degraded {
+      color: var(--red);
+    }
+
+    .disabled {
+      color: var(--muted);
+    }
+
+    .running {
+      color: var(--blue);
+    }
+
+    .failed {
+      color: var(--red);
+    }
+
+    .completed {
+      color: var(--green);
+    }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .filters button {
+      padding: 8px 12px;
+      background: var(--panel2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .filters button.active {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 30px 10px;
+      font-size: 13px;
+    }
+
+    .error {
+      color: var(--red);
+      padding: 15px;
+      margin-bottom: 15px;
+      border: 1px solid var(--red);
+      border-radius: 10px;
+      display: none;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .kpis {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 16px;
+      }
+
+      .kpis {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .kpi-value {
+        font-size: 24px;
+      }
+
+      .brand {
+        font-size: 20px;
+      }
+    }
+
+    .diagnostics-panel {
+      margin-bottom: 24px;
+    }
+
+    .diagnostics-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .diagnostics-header p {
+      color: var(--muted);
+      margin: 6px 0 0;
+      font-size: 13px;
+    }
+
+    #diagnosticsStatus {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .diagnostic-result {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .diagnostic-result-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .diagnostic-result pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .diagnostic-passed {
+      color: #22c55e;
+    }
+
+    .diagnostic-failed,
+    .diagnostic-timed_out,
+    .diagnostic-error {
+      color: #ef4444;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <header>
+      <div>
+        <div class="brand">Opportunity<span>Pilot</span></div>
+        <div class="subtitle">Autonomous AI Job Intelligence Platform</div>
+      </div>
+      <div>
+        <div class="status" id="connectionStatus">● Connecting...</div>
+        <div class="subtitle" id="lastUpdated">Waiting for data</div>
+      </div>
+    </header>
+
+    <div class="error" id="errorBox"></div>
+
+    <section class="toolbar">
+      <div>
+        <div class="section-title">Dashboard Overview</div>
+        <div class="subtitle">Your job discovery and matching command center</div>
+      </div>
+      <select id="candidateSelect">
+        <option value="">Loading candidates...</option>
+      </select>
+    </section>
+
+    <section class="kpis">
+      <div class="panel">
+        <div class="kpi-label">Active Jobs</div>
+        <div class="kpi-value" id="totalJobs">—</div>
+        <div class="kpi-note">Currently stored in database</div>
+      </div>
+      <div class="panel">
+        <div class="kpi-label">Matched Jobs</div>
+        <div class="kpi-value" id="totalMatches">—</div>
+        <div class="kpi-note">For selected candidate</div>
+      </div>
+      <div class="panel">
+        <div class="kpi-label">High Fit Jobs</div>
+        <div class="kpi-value" id="highFit">—</div>
+        <div class="kpi-note">Match score 85% or higher</div>
+      </div>
+      <div class="panel">
+        <div class="kpi-label">Urgent Jobs</div>
+        <div class="kpi-value" id="urgentJobs">—</div>
+        <div class="kpi-note">Deadline within 72 hours</div>
+      </div>
+    </section>
+    <section class="panel diagnostics-panel">
+      <div class="diagnostics-header">
+        <div>
+          <h2 class="section-title">Developer Diagnostics</h2>
+          <p>Check project build, automated tests, and Git status.</p>
+        </div>
+        <button id="runDiagnosticsBtn" class="btn-primary">
+          Run Diagnostics
+        </button>
+      </div>
+
+      <div id="diagnosticsStatus" role="status">
+        Diagnostics have not been run yet.
+      </div>
+
+      <div id="diagnosticsResults"></div>
+    </section>
+    <section class="layout">
+      <div class="panel">
+        <h2 class="section-title">Job Intelligence</h2>
+
+        <div class="filters">
+          <button class="active" data-filter="all">All</button>
+          <button data-filter="high_fit">High Fit</button>
+          <button data-filter="worth_watching">Worth Watching</button>
+          <button data-filter="urgent">Urgent</button>
+        </div>
+
+        <input id="searchInput" type="search" placeholder="Search jobs, companies, skills..."
+          style="width:100%; margin-bottom:15px;">
+
+        <div class="job-list" id="jobList">
+          <div class="empty">Loading job intelligence...</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">AI Agent Monitor</h2>
+        <div id="agentList">
+          <div class="empty">Loading agent activity...</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <div class="panel">
+        <h2 class="section-title">Data Source Health</h2>
+        <div id="sourceList">
+          <div class="empty">Loading sources...</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-title">Recent Scan Activity</h2>
+        <div id="scanList">
+          <div class="empty">Loading scan history...</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      OpportunityPilot AI · Local Dashboard · Auto-refresh every 30 seconds
+    </footer>
+  </main>
+
+  <script>
+    let dashboardData = null;
+    let activeFilter = "all";
+
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+    }
+
+    function safeApplicationURL(value) {
+      try {
+        const url = new URL(value);
+        return ["http:", "https:"].includes(url.protocol)
+          ? url.href
+          : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function formatDate(value) {
+      if (!value) return "Not available";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime())
+        ? "Not available"
+        : date.toLocaleString();
+    }
+
+    function renderCandidates(candidates, selected) {
+      const select = $("candidateSelect");
+
+      select.innerHTML = candidates.length
+        ? candidates.map(candidate => `
+            <option value="${escapeHTML(candidate.id)}"
+              ${candidate.id === selected?.id ? "selected" : ""}>
+              ${escapeHTML(candidate.displayName)}
+            </option>
+          `).join("")
+        : '<option value="">No candidate profiles found</option>';
+    }
+
+    function renderSummary(summary) {
+      $("totalJobs").textContent = summary.totalJobs ?? 0;
+      $("totalMatches").textContent = summary.totalMatches ?? 0;
+      $("highFit").textContent = summary.highFitJobs ?? 0;
+      $("urgentJobs").textContent = summary.urgentJobs ?? 0;
+    }
+
+    function renderJobs() {
+      if (!dashboardData) return;
+
+      const search = $("searchInput").value.toLowerCase();
+
+      const jobs = dashboardData.jobs.filter(job => {
+        const categoryMatch =
+          activeFilter === "all" ||
+          (activeFilter === "urgent" && job.isUrgent) ||
+          job.category === activeFilter;
+
+        const searchable = [
+          job.title,
+          job.company,
+          job.country,
+          ...(job.requiredSkills ?? []),
+          ...(job.preferredSkills ?? [])
+        ].join(" ").toLowerCase();
+
+        return categoryMatch && searchable.includes(search);
+      });
+
+      if (!jobs.length) {
+        $("jobList").innerHTML =
+          '<div class="empty">No matching jobs found for this filter.</div>';
+        return;
+      }
+
+      $("jobList").innerHTML = jobs.map(job => {
+        const categoryLabel = {
+          high_fit: "High Fit",
+          worth_watching: "Worth Watching",
+          below_threshold: "Below Threshold"
+        }[job.category] ?? "Matched";
+
+        const score = Number(job.match?.overallScore ?? 0);
+        const url = safeApplicationURL(job.applicationUrl);
+
+        return `
+          <article class="job">
+            <div class="job-top">
+              <div>
+                <h3>${escapeHTML(job.title)}</h3>
+                <div class="subtitle">
+                  ${escapeHTML(job.company)} ·
+                  ${escapeHTML(job.country)}
+                </div>
+              </div>
+              <div class="score">${score.toFixed(1)}%</div>
+            </div>
+
+            <div class="tags">
+              <span class="tag ${job.category === "high_fit" ? "high" : job.category === "worth_watching" ? "watch" : ""}">
+                ${categoryLabel}
+              </span>
+              ${job.isUrgent ? '<span class="tag urgent">Urgent deadline</span>' : ""}
+              <span class="tag">${escapeHTML(job.workMode)}</span>
+              <span class="tag">${escapeHTML(job.employmentType)}</span>
+            </div>
+
+            <div class="job-description">
+              ${escapeHTML((job.description ?? "").slice(0, 240))}
+              ${(job.description ?? "").length > 240 ? "..." : ""}
+            </div>
+
+            <div class="subtitle">
+              Required skills:
+              ${escapeHTML((job.requiredSkills ?? []).join(", ") || "Not specified")}
+            </div>
+
+            <div class="subtitle" style="margin:8px 0">
+              Eligibility: ${escapeHTML(job.match?.eligibilityStatus)}
+            </div>
+
+            ${url
+            ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">View application ↗</a>`
+            : '<span class="muted">Application link unavailable</span>'}
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderAgents(agents) {
+      if (!agents.length) {
+        $("agentList").innerHTML =
+          '<div class="empty">No agent checkpoints recorded yet.</div>';
+        return;
+      }
+
+      $("agentList").innerHTML = agents.map(agent => {
+        const statusLabel =
+          agent.status === "not_run"
+            ? "Not Run Yet"
+            : agent.status.charAt(0).toUpperCase() + agent.status.slice(1);
+
+        const lastRun = agent.startedAt
+          ? formatDate(agent.startedAt)
+          : "Never";
+        return `
+        <div class="agent">
+          <div>
+            <strong>${escapeHTML(agent.workflowName)}</strong>
+            <div class="subtitle"> Step: ${escapeHTML(agent.currentStep ?? "Not started")}</div>
+
+            <div class="subtitle">
+              Last run: ${escapeHTML(lastRun)}
+            </div>
+
+            ${agent.error
+            ? `<div class="subtitle degraded">${escapeHTML(agent.error)}</div>`
+            : ""}
+          </div>
+
+          <span class="pill ${escapeHTML(agent.status)}">
+            ${escapeHTML(statusLabel)}
+          </span>
+        </div>
+      `;
+      }).join("");
+    }
+
+    function renderSources(sources) {
+      if (!sources.length) {
+        $("sourceList").innerHTML =
+          '<div class="empty">No registered sources found.</div>';
+        return;
+      }
+
+      $("sourceList").innerHTML = sources.map(source => `
+        <div class="source">
+          <div>
+            <strong>${escapeHTML(source.name)}</strong>
+            <div class="subtitle">
+              Last scan: ${escapeHTML(formatDate(source.lastScannedAt))}
+            </div>
+            ${source.lastError
+          ? `<div class="subtitle degraded">${escapeHTML(source.lastError)}</div>`
+          : ""}
+          </div>
+          <span class="pill ${escapeHTML(source.health)}">
+            ${escapeHTML(source.health)}
+          </span>
+        </div>
+      `).join("");
+    }
+
+    function renderScans(scans) {
+      if (!scans.length) {
+        $("scanList").innerHTML =
+          '<div class="empty">No scan history available yet.</div>';
+        return;
+      }
+
+      $("scanList").innerHTML = scans.map(scan => `
+        <div class="scan">
+          <div>
+            <strong>${escapeHTML(scan.sourceId)}</strong>
+            <div class="subtitle">${escapeHTML(formatDate(scan.scannedAt))}</div>
+            <div class="subtitle">
+              ${Number(scan.jobsFound ?? 0)} jobs found ·
+              ${Number(scan.jobsValid ?? 0)} valid
+            </div>
+          </div>
+          <span class="pill ${scan.success ? "healthy" : "degraded"}">
+            ${scan.success ? "Success" : "Failed"}
+          </span>
+        </div>
+      `).join("");
+    }
+
+    async function loadDashboard() {
+      const candidateId = $("candidateSelect").value;
+
+      try {
+        const endpoint = new URL(
+          "/api/dashboard",
+          window.location.origin
+        );
+
+        if (candidateId) {
+          endpoint.searchParams.set("candidateId", candidateId);
+        }
+
+        const response = await fetch(endpoint);
+
+        if (!response.ok) {
+          throw new Error(`Server returned ${response.status}`);
+        }
+
+        const data = await response.json();
+        dashboardData = data;
+
+        renderCandidates(data.candidates, data.selectedCandidate);
+        renderSummary(data.summary);
+        renderJobs();
+        renderAgents(data.agents);
+        renderSources(data.sources);
+        renderScans(data.scanHistory);
+
+        $("connectionStatus").textContent = "● Connected";
+        $("connectionStatus").className = "status";
+        $("lastUpdated").textContent =
+          `Updated: ${formatDate(data.generatedAt)}`;
+        $("errorBox").style.display = "none";
+      } catch (error) {
+        $("connectionStatus").textContent = "● Connection error";
+        $("connectionStatus").className = "status degraded";
+        $("errorBox").textContent =
+          error instanceof Error ? error.message : "Unable to load dashboard data";
+        $("errorBox").style.display = "block";
+      }
+
+    }
+    async function runDeveloperDiagnostics() {
+      const button = document.getElementById("runDiagnosticsBtn");
+      const status = document.getElementById("diagnosticsStatus");
+      const results = document.getElementById("diagnosticsResults");
+
+      button.disabled = true;
+      button.textContent = "Running...";
+      status.textContent = "Running build, tests, and Git checks...";
+      results.innerHTML = "";
+
+      try {
+        const response = await fetch("/api/developer-diagnostics", {
+          method: "POST",
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Diagnostics request failed.");
+        }
+
+        const report = data.value;
+
+        if (!report || !Array.isArray(report.diagnostics)) {
+          throw new Error("The diagnostics report has an unexpected format.");
+        }
+
+        status.textContent =
+          `${report.passed}/${report.totalDiagnostics} checks passed. ` +
+          `${report.failed} failed, ${report.timedOut} timed out, ` +
+          `${report.errors} errors.`;
+
+        results.innerHTML = report.diagnostics.map((item) => `
+      <div class="diagnostic-result">
+        <div class="diagnostic-result-header">
+          <strong>${escapeHTML(item.name)}</strong>
+          <strong class="diagnostic-${escapeHTML(item.status)}">
+            ${escapeHTML(item.status.toUpperCase())}
+          </strong>
+        </div>
+        <p>${escapeHTML(item.message || "")}</p>
+        <small>${escapeHTML(item.command)} · ${item.durationMs} ms</small>
+        ${item.stdout
+            ? `<pre>${escapeHTML(item.stdout)}</pre>`
+            : ""
+          }
+        ${item.stderr
+            ? `<pre>${escapeHTML(item.stderr)}</pre>`
+            : ""
+          }
+      </div>
+    `).join("");
+      } catch (error) {
+        status.textContent = `Diagnostics failed: ${error.message}`;
+      } finally {
+        button.disabled = false;
+        button.textContent = "Run Diagnostics";
+      }
+    }
+
+    $("candidateSelect").addEventListener("change", loadDashboard);
+    $("searchInput").addEventListener("input", renderJobs);
+
+    document.querySelectorAll("[data-filter]").forEach(button => {
+      button.addEventListener("click", () => {
+        activeFilter = button.dataset.filter;
+
+        document.querySelectorAll("[data-filter]").forEach(item => {
+          item.classList.toggle("active", item === button);
+        });
+
+        renderJobs();
+      });
+    });
+    document
+      .getElementById("runDiagnosticsBtn")
+      .addEventListener("click", runDeveloperDiagnostics);
+    loadDashboard();
+    setInterval(loadDashboard, 30000);
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+*.sqlite
+*.sqlite3
+*.db
+data/*
+runs/*
+reports/*
+!.gitkeep
+coverage/
+*.log
+.vscode/
+
+# Local Omega runtime state
+.omega/
+
+# Temporary backup files
+*.backup
+
+# Generated maintenance reports
+src/maintenance/report.json
