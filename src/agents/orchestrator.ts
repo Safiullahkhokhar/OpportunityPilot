@@ -3,10 +3,13 @@ import { defineHarness } from "@future-agi/omega-sdk";
 
 import { mockJobSource } from "../sources/mockSource.js";
 import { remotiveJobSource } from "../sources/remotiveSource.js";
+import { jobicyJobSource } from "../sources/jobicySource.js";
 
 import { runScannerAgent } from "./scannerAgent.js";
 import { runIntelligenceAgent } from "./intelligenceAgent.js";
 import { runMaintenanceAgent } from "./maintenanceAgent.js";
+import { runDeveloperDiagnosticsAgent } from "./developerDiagnosticsAgent.js";
+import { startAutonomousRepair } from "./autonomousRepairAgent.js";
 
 import {
   recoverUnfinishedScannerWorkflows,
@@ -21,7 +24,7 @@ type OmegaHarness = Awaited<
 export async function runOpportunityPilot(
   harness: OmegaHarness,
 ): Promise<boolean> {
-  const jobSources = [mockJobSource, remotiveJobSource];
+  const jobSources = [mockJobSource, remotiveJobSource, jobicyJobSource];
 
   // 1. Recover or run Scanner.
   console.log("\nChecking unfinished scanner workflows...");
@@ -196,4 +199,38 @@ try {
   }
 
   return maintenanceSucceeded;
+}
+
+export async function runDeveloperWorkflow(
+  harness: OmegaHarness,
+): Promise<boolean> {
+  console.log("\nStarting Developer Workflow...");
+
+  // 1. Run diagnostics.
+  console.log("Running diagnostics...");
+  const diagnosticResult = await runDeveloperDiagnosticsAgent(harness);
+
+  if (diagnosticResult.record.status === "stopped" && diagnosticResult.value) {
+    const report = diagnosticResult.value;
+    if (report.passed === report.totalDiagnostics) {
+      console.log("Diagnostics passed.");
+      return true;
+    }
+
+    // 2. Diagnostics failed, start repair.
+    console.log("Diagnostics failed. Starting repair...");
+    const repairPrompt = `Diagnostics failed: ${JSON.stringify(report.errors)}`;
+    await startAutonomousRepair(harness, repairPrompt);
+
+    // 3. Verify.
+    console.log("Verifying repair...");
+    const verifyResult = await runDeveloperDiagnosticsAgent(harness);
+
+    if (verifyResult.record.status === "stopped" && verifyResult.value) {
+      const verifyReport = verifyResult.value;
+      return verifyReport.passed === verifyReport.totalDiagnostics;
+    }
+  }
+
+  return false;
 }
