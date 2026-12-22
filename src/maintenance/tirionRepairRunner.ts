@@ -99,7 +99,7 @@ export async function runTirionRepair(
     });
 
     child.on("error", (err) => {
-      finish({
+      void finish({
         success: false,
         exitCode: null,
         message: `Failed to spawn Tirion CLI: ${err.message}`,
@@ -140,7 +140,7 @@ export async function runTirionRepair(
       // Schema verification: check for structured result
       const success = code === 0 && parsedResult?.outcome?.status === 'completed' && parsedResult?.exit_code === 0 && parsedResult?.exit_classification === 'success';
       
-      finish({
+      void finish({
         success,
         exitCode: code,
         message: (parsedResult?.final_text) || (success ? "Repair completed successfully." : (parsedResult?.message || "Repair process failed.")),
