@@ -16,7 +16,6 @@ jobs:
       OPPORTUNITYPILOT_DURATION_MS: 20700000
       OPPORTUNITYPILOT_INTERVAL_MS: 3600000
       TIRION_GOOGLE_KEY: ${{ secrets.TIRION_GOOGLE_KEY }}
-      TIRION_HOME: ${{ runner.temp }}/tirion-home
 
     steps:
       - name: Checkout repository
@@ -35,9 +34,9 @@ jobs:
 
       - name: Configure Tirion for GitHub Actions
         run: |
-          mkdir -p "$TIRION_HOME/config"
+          mkdir -p "$HOME/.tirion/config"
 
-          cat > "$TIRION_HOME/config/user-settings.toml" <<'EOF'
+          cat > "$HOME/.tirion/config/user-settings.toml" <<'EOF'
           [provider_profiles.google]
           service = "google"
           authentication = { primary = { source = "environment", name = "TIRION_GOOGLE_KEY" } }
