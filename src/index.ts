@@ -55,8 +55,12 @@ async function main(): Promise<void> {
     console.log("Dashboard server started.");
     // 3. Run the autonomous six-hour scheduler.
     const schedulerResult = await runScheduler({
-      durationMs: 6 * 60 * 60 * 1000,
-      intervalMs: 60 * 60 * 1000,
+      durationMs:
+        Number(process.env.OPPORTUNITYPILOT_DURATION_MS) ||
+          6 * 60 * 60 * 1000,
+      intervalMs:
+        Number(process.env.OPPORTUNITYPILOT_INTERVAL_MS) ||
+          60 * 60 * 1000,
       signal: shutdownController.signal,
       runCycle: () => runOpportunityPilot(harness!),
     });

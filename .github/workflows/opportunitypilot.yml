@@ -1,0 +1,83 @@
+
+name: OpportunityPilot Autonomous Run
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  opportunitypilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    env:
+      OPPORTUNITYPILOT_DURATION_MS: 20700000
+      OPPORTUNITYPILOT_INTERVAL_MS: 3600000
+      TIRION_GOOGLE_KEY: ${{ secrets.TIRION_GOOGLE_KEY }}
+      TIRION_HOME: ${{ runner.temp }}/tirion-home
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Tirion CLI
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Configure Tirion for GitHub Actions
+        run: |
+          mkdir -p "$TIRION_HOME/config"
+
+          cat > "$TIRION_HOME/config/user-settings.toml" <<'EOF'
+          [provider_profiles.google]
+          service = "google"
+          authentication = { primary = { source = "environment", name = "TIRION_GOOGLE_KEY" } }
+
+          [model_profiles.gemini-2-5-flash]
+          base_model = "gemini-2.5-flash"
+          provider_profile = "google"
+          reasoning_effort = "medium"
+
+          [model_profiles.gemini-3-1-flash-lite]
+          base_model = "gemini-3.1-flash-lite"
+          provider_profile = "google"
+          reasoning_effort = "medium"
+
+          [roles]
+          build = "gemini-3-1-flash-lite"
+          EOF
+
+          tirion config validate --strict
+          tirion auth status google
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build project
+        run: npm run build
+
+      - name: Run OpportunityPilot
+        run: |
+          set -o pipefail
+          mkdir -p logs
+          npm start 2>&1 | tee logs/opportunitypilot.log
+
+      - name: Upload run results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opportunitypilot-run-results
+          path: |
+            logs/opportunitypilot.log
+            data/opportunitypilot.sqlite
+          if-no-files-found: warn
+          retention-days: 7
