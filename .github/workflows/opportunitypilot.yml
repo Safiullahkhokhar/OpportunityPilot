@@ -28,8 +28,25 @@ jobs:
           cache: npm
 
       - name: Install Tirion CLI
+        shell: bash
         run: |
-          curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh | sh
+          set -euo pipefail
+          installer="$RUNNER_TEMP/tirion-install.sh"
+
+          curl --fail --show-error --silent --location \
+            --proto '=https' \
+            --proto-redir '=https' \
+            --max-redirs 5 \
+            --output "$installer" \
+            https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh
+
+          printf '%s  %s\n' \
+            'a23306f3cc679eca5a225a3b2da5a92ebcfccba6db4b08c02101a98c74ad34fb' \
+            "$installer" | sha256sum --check --status
+
+          echo "Tirion installer checksum verified."
+          bash -n "$installer"
+          sh "$installer" --no-app
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Configure Tirion for GitHub Actions
@@ -59,7 +76,7 @@ jobs:
           tirion auth status google
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Build project
         run: npm run build
