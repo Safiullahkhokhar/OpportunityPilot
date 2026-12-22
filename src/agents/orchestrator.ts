@@ -28,9 +28,7 @@ export async function runOpportunityPilot(
 
   // 1. Recover or run Scanner.
   console.log("\nChecking unfinished scanner workflows...");
-
- let scannerRecovery;
-
+  let scannerRecovery;
   try {
     scannerRecovery = await recoverUnfinishedScannerWorkflows(
       harness,
@@ -40,7 +38,6 @@ export async function runOpportunityPilot(
     console.error("Scanner recovery crashed:", error);
     return false;
   }
-
   console.log("Scanner recovery report:", {
     unfinished: scannerRecovery.unfinishedCount,
     recovered: scannerRecovery.recoveredCount,
@@ -48,31 +45,24 @@ export async function runOpportunityPilot(
   });
 
   let scannerSucceeded = scannerRecovery.failedCount === 0;
-
   if (scannerRecovery.unfinishedCount === 0) {
     console.log("\nStarting Scanner Agent...");
-
     let execution;
-
-try {
-  execution = await runScannerAgent(harness, jobSources);
-} catch (error) {
-  console.error("Scanner execution crashed:", error);
-  return false;
-}
-
+    try {
+      execution = await runScannerAgent(harness, jobSources);
+    } catch (error) {
+      console.error("Scanner execution crashed:", error);
+      return false;
+    }
     console.log("Scanner process status:", execution.record.status);
-
     if (execution.value) {
       console.log(JSON.stringify(execution.value, null, 2));
-
       if (execution.value.failedSources > 0) {
         scannerSucceeded = false;
       }
     } else {
       scannerSucceeded = false;
     }
-
     if (execution.record.status !== "stopped") {
       scannerSucceeded = false;
     }
@@ -89,9 +79,7 @@ try {
 
   // 2. Recover or run Intelligence.
   console.log("\nChecking unfinished intelligence workflows...");
-
   let intelligenceRecovery;
-
   try {
     intelligenceRecovery =
       await recoverUnfinishedIntelligenceWorkflows(harness);
@@ -99,7 +87,6 @@ try {
     console.error("Intelligence recovery crashed:", error);
     return false;
   }
-
   console.log("Intelligence recovery report:", {
     unfinished: intelligenceRecovery.unfinishedCount,
     recovered: intelligenceRecovery.recoveredCount,
@@ -107,31 +94,24 @@ try {
   });
 
   let intelligenceSucceeded = intelligenceRecovery.failedCount === 0;
-
   if (intelligenceRecovery.unfinishedCount === 0) {
     console.log("\nStarting Intelligence Agent...");
-
     let execution;
-
-try {
-  execution = await runIntelligenceAgent(harness);
-} catch (error) {
-  console.error("Intelligence execution crashed:", error);
-  return false;
-}
-
+    try {
+      execution = await runIntelligenceAgent(harness);
+    } catch (error) {
+      console.error("Intelligence execution crashed:", error);
+      return false;
+    }
     console.log("Intelligence process status:", execution.record.status);
-
     if (execution.value) {
       console.log(JSON.stringify(execution.value, null, 2));
-
       if (execution.value.failedEvaluations > 0) {
         intelligenceSucceeded = false;
       }
     } else {
       intelligenceSucceeded = false;
     }
-
     if (execution.record.status !== "stopped") {
       intelligenceSucceeded = false;
     }
@@ -149,9 +129,7 @@ try {
 
   // 3. Recover or run Maintenance.
   console.log("\nChecking unfinished maintenance workflows...");
-
   let maintenanceRecovery;
-
   try {
     maintenanceRecovery =
       await recoverUnfinishedMaintenanceWorkflows(harness);
@@ -159,7 +137,6 @@ try {
     console.error("Maintenance recovery crashed:", error);
     return false;
   }
-
   console.log("Maintenance recovery report:", {
     unfinished: maintenanceRecovery.unfinishedCount,
     recovered: maintenanceRecovery.recoveredCount,
@@ -167,27 +144,21 @@ try {
   });
 
   let maintenanceSucceeded = maintenanceRecovery.failedCount === 0;
-
   if (maintenanceRecovery.unfinishedCount === 0) {
     console.log("\nStarting Maintenance Agent...");
-
     let execution;
-
     try {
       execution = await runMaintenanceAgent(harness);
     } catch (error) {
       console.error("Maintenance execution crashed:", error);
       return false;
     }
-
     console.log("Maintenance process status:", execution.record.status);
-
     if (execution.value) {
       console.log(JSON.stringify(execution.value, null, 2));
     } else {
       maintenanceSucceeded = false;
     }
-
     if (execution.record.status !== "stopped") {
       maintenanceSucceeded = false;
     }
@@ -198,6 +169,13 @@ try {
     maintenanceSucceeded = false;
   }
 
+  // 4. Run Developer Workflow (independently of job-source failures).
+  try {
+    await runDeveloperWorkflow(harness);
+  } catch (error) {
+    console.error("Developer workflow crashed:", error);
+  }
+
   return maintenanceSucceeded;
 }
 
@@ -206,30 +184,64 @@ export async function runDeveloperWorkflow(
 ): Promise<boolean> {
   console.log("\nStarting Developer Workflow...");
 
-  // 1. Run diagnostics.
-  console.log("Running diagnostics...");
-  const diagnosticResult = await runDeveloperDiagnosticsAgent(harness);
+  // 1. Diagnostics.
+  console.log("Running initial diagnostics...");
+  let diagnosticResult = await runDeveloperDiagnosticsAgent(harness);
 
-  if (diagnosticResult.record.status === "stopped" && diagnosticResult.value) {
-    const report = diagnosticResult.value;
-    if (report.passed === report.totalDiagnostics) {
-      console.log("Diagnostics passed.");
-      return true;
-    }
+  if (diagnosticResult.record.status !== "stopped" || !diagnosticResult.value) {
+    console.error("Initial diagnostics failed to run.");
+    return false;
+  }
 
-    // 2. Diagnostics failed, start repair.
-    console.log("Diagnostics failed. Starting repair...");
-    const repairPrompt = `Diagnostics failed: ${JSON.stringify(report.errors)}`;
-    await startAutonomousRepair(harness, repairPrompt);
+  const report = diagnosticResult.value;
+  if (report.passed === report.totalDiagnostics) {
+    console.log("Diagnostics passed.");
+    return true;
+  }
 
-    // 3. Verify.
-    console.log("Verifying repair...");
+  // 2. Diagnostics failed, start repair.
+  console.log("Diagnostics failed. Starting repair...");
+
+  const failedDiagnostics = report.diagnostics.filter(
+    (d) => d.status !== "passed"
+  );
+
+  const repairPrompt = [
+    "Diagnostics failed. Please analyze the following failures:",
+    ...failedDiagnostics.map(
+      (d) =>
+        `Diagnostic: ${d.name}\nCommand: ${d.command}\nStatus: ${d.status}\nExit Code: ${d.exitCode}\nMessage: ${d.message}\nStderr: ${d.stderr}\nStdout: ${d.stdout}`
+    ),
+  ].join("\n\n");
+
+  const truncatedRepairPrompt = repairPrompt.length > 12000
+    ? repairPrompt.substring(0, 11997) + "..."
+    : repairPrompt;
+
+  try {
+    await startAutonomousRepair(harness, truncatedRepairPrompt);
+  } catch (error) {
+    console.error("Autonomous repair execution crashed:", error);
+    return false;
+  }
+
+  // 3. Verify.
+  console.log("Verifying repair...");
+  try {
     const verifyResult = await runDeveloperDiagnosticsAgent(harness);
 
     if (verifyResult.record.status === "stopped" && verifyResult.value) {
       const verifyReport = verifyResult.value;
-      return verifyReport.passed === verifyReport.totalDiagnostics;
+      const verified = verifyReport.passed === verifyReport.totalDiagnostics;
+      if (verified) {
+        console.log("Repair verified successfully.");
+      } else {
+        console.error("Verification failed after repair.");
+      }
+      return verified;
     }
+  } catch (error) {
+    console.error("Verification diagnostics crashed:", error);
   }
 
   return false;

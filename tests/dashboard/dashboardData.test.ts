@@ -231,15 +231,17 @@ describe("Dashboard Data", () => {
     expect(data.summary.totalCandidates).toBe(0);
     expect(data.jobs).toHaveLength(0);
   });
-    it("should return all three agent workflows as not_run initially", () => {
+    it("should return all five agent workflows as not_run initially", () => {
     const data = getDashboardData(candidate.id);
 
-    expect(data.agents).toHaveLength(3);
+    expect(data.agents).toHaveLength(5);
 
     expect(data.agents.map((agent) => agent.workflowName)).toEqual([
       "job-scanner",
       "job-intelligence",
       "job-maintenance",
+      "developer-diagnostics",
+      "developer-repair",
     ]);
 
     expect(

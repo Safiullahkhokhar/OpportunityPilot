@@ -333,6 +333,34 @@
       }
     }
 
+    .btn-primary {
+      border: 1px solid #3b82f6;
+      border-radius: 9px;
+      padding: 10px 18px;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:focus-visible {
+      outline: 2px solid #93c5fd;
+      outline-offset: 3px;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: wait;
+      transform: none;
+    }
+
     .diagnostics-panel {
       margin-bottom: 24px;
     }
@@ -381,6 +409,14 @@
       color: var(--muted);
     }
 
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
     .diagnostic-passed {
       color: #22c55e;
     }
@@ -390,6 +426,7 @@
     .diagnostic-error {
       color: #ef4444;
     }
+
   </style>
 </head>
 
@@ -413,6 +450,7 @@
         <div class="section-title">Dashboard Overview</div>
         <div class="subtitle">Your job discovery and matching command center</div>
       </div>
+      <label for="candidateSelect" class="form-label">Select Candidate</label>
       <select id="candidateSelect">
         <option value="">Loading candidates...</option>
       </select>
@@ -439,6 +477,11 @@
         <div class="kpi-value" id="urgentJobs">—</div>
         <div class="kpi-note">Deadline within 72 hours</div>
       </div>
+    </section>
+
+    <section class="panel" id="morningReportSection" style="display:none; margin-bottom:22px;">
+      <h2 class="section-title">Morning Report — System Summary</h2>
+      <div id="morningReportContent"></div>
     </section>
     <section class="panel diagnostics-panel">
       <div class="diagnostics-header">
@@ -468,6 +511,7 @@
           <button data-filter="urgent">Urgent</button>
         </div>
 
+        <label for="searchInput" class="form-label">Search Jobs</label>
         <input id="searchInput" type="search" placeholder="Search jobs, companies, skills..."
           style="width:100%; margin-bottom:15px;">
 
@@ -558,6 +602,67 @@
       $("totalMatches").textContent = summary.totalMatches ?? 0;
       $("highFit").textContent = summary.highFitJobs ?? 0;
       $("urgentJobs").textContent = summary.urgentJobs ?? 0;
+    }
+
+    function renderMorningReport(data) {
+      const section = $("morningReportSection");
+      const content = $("morningReportContent");
+      section.style.display = "block";
+
+      const { summary, scanHistory, agents, sources } = data;
+      const getAgentStatus = (name) => {
+        const agent = agents.find(a => a.workflowName === name);
+        return agent ? agent.status : "Not Run Yet";
+      };
+
+      const repairStatus = getAgentStatus("developer-repair");
+      const diagAgent = agents.find(a => a.workflowName === "developer-diagnostics");
+      const report = diagAgent?.state?.report;
+
+      let overallStatus = "Not Yet Verified";
+      if (report) {
+        if (report.passed === report.totalDiagnostics &&
+            report.failed === 0 &&
+            report.timedOut === 0 &&
+            report.errors === 0) {
+          overallStatus = "System Operational";
+        } else {
+          overallStatus = "Action Required";
+        }
+      }
+
+      content.innerHTML = `
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px;">
+          <div class="panel" style="background:var(--panel2)">
+            <strong>Status:</strong> ${escapeHTML(overallStatus)}
+          </div>
+          <div class="panel" style="background:var(--panel2)">
+            <strong>Active Jobs:</strong> ${summary.totalJobs ?? 0}
+            <br><strong>Total Matches:</strong> ${summary.totalMatches ?? 0}
+            <br><strong>High-Fit:</strong> ${summary.highFitJobs ?? 0}
+            <br><strong>Urgent:</strong> ${summary.urgentJobs ?? 0}
+          </div>
+          <div class="panel" style="background:var(--panel2)">
+            <strong>Recent Activity:</strong>
+            <br>Scans: ${scanHistory.length}
+            <br>Success: ${scanHistory.filter(s => s.success).length}
+            <br>Failed: ${scanHistory.filter(s => !s.success).length}
+            <br>Jobs Found: ${scanHistory.reduce((acc, s) => acc + (s.jobsFound || 0), 0)}
+            <br>Valid Jobs: ${scanHistory.reduce((acc, s) => acc + (s.jobsValid || 0), 0)}
+          </div>
+          <div class="panel" style="background:var(--panel2)">
+            <strong>Agents:</strong>
+            <br>Diagnostics: ${escapeHTML(getAgentStatus("developer-diagnostics"))}
+            <br>Repair: ${escapeHTML(repairStatus)}
+          </div>
+          <div class="panel" style="background:var(--panel2)">
+            <strong>Source Health:</strong>
+            <br>Healthy: ${sources.filter(s => s.health === "healthy").length}
+            <br>Degraded: ${sources.filter(s => s.health === "degraded").length}
+            <br>Disabled: ${sources.filter(s => s.health === "disabled").length}
+          </div>
+        </div>
+      `;
     }
 
     function renderJobs() {
@@ -754,6 +859,7 @@
 
         renderCandidates(data.candidates, data.selectedCandidate);
         renderSummary(data.summary);
+        renderMorningReport(data);
         renderJobs();
         renderAgents(data.agents);
         renderSources(data.sources);
@@ -815,12 +921,18 @@
         </div>
         <p>${escapeHTML(item.message || "")}</p>
         <small>${escapeHTML(item.command)} · ${item.durationMs} ms</small>
-        ${item.stdout
-            ? `<pre>${escapeHTML(item.stdout)}</pre>`
-            : ""
-          }
-        ${item.stderr
-            ? `<pre>${escapeHTML(item.stderr)}</pre>`
+        ${item.stdout || item.stderr
+            ? `<details class="diagnostic-details">
+                <summary>View command output</summary>
+                ${item.stdout
+                    ? `<p><strong>Standard output</strong></p>
+                       <pre>${escapeHTML(item.stdout)}</pre>`
+                    : ""}
+                ${item.stderr
+                    ? `<p><strong>Standard error</strong></p>
+                       <pre>${escapeHTML(item.stderr)}</pre>`
+                    : ""}
+              </details>`
             : ""
           }
       </div>

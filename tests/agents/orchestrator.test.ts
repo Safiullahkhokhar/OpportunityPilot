@@ -1,11 +1,15 @@
 
 import {
+  afterAll,
   beforeEach,
   describe,
   expect,
   it,
   vi,
 } from "vitest";
+
+import { initializeDatabase } from "../../src/database/schema.js";
+import { db, closeDatabase } from "../../src/database/connection.js";
 
 const mocks = vi.hoisted(() => ({
   runScannerAgent: vi.fn(),
@@ -62,10 +66,16 @@ function recoveryReport(
   };
 }
 
+afterAll(() => {
+  closeDatabase();
+});
+
 describe("OpportunityPilot Orchestrator", () => {
   const harness = {} as Parameters<typeof runOpportunityPilot>[0];
 
   beforeEach(() => {
+    initializeDatabase();
+    db.exec("DELETE FROM checkpoints");
     vi.resetAllMocks();
 
     mocks.recoverUnfinishedScannerWorkflows.mockResolvedValue(

@@ -36,6 +36,8 @@ export function getDashboardData(candidateId?: string) {
     "job-scanner",
     "job-intelligence",
     "job-maintenance",
+    "developer-diagnostics",
+    "developer-repair",
   ] as const;
 
   const agents = agentWorkflows.map((workflowName) => {
@@ -57,6 +59,7 @@ export function getDashboardData(candidateId?: string) {
     return {
       workflowName: checkpoint.workflowName,
       status: checkpoint.status,
+      state: checkpoint.state ?? {},
       currentStep: checkpoint.currentStep,
       startedAt: checkpoint.startedAt,
       updatedAt: checkpoint.updatedAt,
