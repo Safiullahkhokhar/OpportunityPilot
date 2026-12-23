@@ -138,7 +138,9 @@ function checkSourceHealth(): HealthCheckResult {
   };
 }
 
-function checkWorkflowHealth(): HealthCheckResult {
+function checkWorkflowHealth(
+  excludeCheckpointId?: string,
+): HealthCheckResult {
   const checkpoints = db
     .prepare(`
       SELECT id, workflow_name, status, current_step, updated_at, error
@@ -155,13 +157,19 @@ function checkWorkflowHealth(): HealthCheckResult {
       error: string | null;
     }[];
 
-  const unfinished = checkpoints.filter(
+   const relevantCheckpoints = excludeCheckpointId
+    ? checkpoints.filter(
+        (checkpoint) => checkpoint.id !== excludeCheckpointId,
+      )
+    : checkpoints;
+
+  const unfinished = relevantCheckpoints.filter(
     (checkpoint) =>
       checkpoint.status === "pending" ||
       checkpoint.status === "running",
   );
 
-  const failed = checkpoints.filter(
+  const failed = relevantCheckpoints.filter(
     (checkpoint) => checkpoint.status === "failed",
   );
 
@@ -176,7 +184,7 @@ function checkWorkflowHealth(): HealthCheckResult {
     name: "workflow-health",
     status,
     message:
-      checkpoints.length === 0
+      relevantCheckpoints.length === 0
         ? "No unfinished or failed workflows."
         : `${unfinished.length} unfinished and ${failed.length} failed workflow(s) found.`,
     details: {
@@ -184,6 +192,7 @@ function checkWorkflowHealth(): HealthCheckResult {
       failed,
     },
   };
+
 }
 
 function checkIntelligenceData(): HealthCheckResult {
@@ -212,7 +221,9 @@ function checkIntelligenceData(): HealthCheckResult {
 }
 
 
-export function runHealthChecks(): HealthCheckResult[] {
+export function runHealthChecks(
+   excludeCheckpointId?: string,
+): HealthCheckResult[] {
   const checks: Array<{
     name: string;
     run: () => HealthCheckResult;
@@ -231,7 +242,7 @@ export function runHealthChecks(): HealthCheckResult[] {
     },
     {
       name: "workflow-health",
-      run: checkWorkflowHealth,
+      run: () => checkWorkflowHealth(excludeCheckpointId),
     },
     {
       name: "intelligence-data",

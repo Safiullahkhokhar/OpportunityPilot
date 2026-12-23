@@ -8,6 +8,8 @@ import { runOpportunityPilot } from "./agents/orchestrator.js";
 import { runScheduler } from "./scheduler.js";
 import { startDashboardServer } from "./dashboard/server.js";
 
+import { initializeDefaultCandidateProfile } from "./database/initializeCandidateProfile.js";
+
 async function main(): Promise<void> {
   console.log("======================================");
   console.log("       OPPORTUNITYPILOT AI");
@@ -36,6 +38,7 @@ async function main(): Promise<void> {
   try {
     // 1. Initialize SQLite.
     initializeDatabase();
+    initializeDefaultCandidateProfile();
     console.log("SQLite database initialized.");
 
     // 2. Start the dashboard HTTP server.

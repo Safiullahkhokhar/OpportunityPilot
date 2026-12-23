@@ -111,7 +111,7 @@ export async function runMaintenanceAgent(
         });
 
         // 3. Run application and developer health checks.
-        const applicationChecks = runHealthChecks();
+        const applicationChecks = runHealthChecks(checkpointId);
         const developerChecks = runDeveloperHealthChecks();
         const checks = [...applicationChecks, ...developerChecks];
 
